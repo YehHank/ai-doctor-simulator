@@ -1,7 +1,7 @@
 // 症狀偵探 — client game logic. No framework, no build step.
 
 const ROUND_SECONDS = 300;          // 限時挑戰總時間
-const CORRECT_TIME_BONUS = 45;      // 答對加時
+const CORRECT_TIME_BONUS = 5;       // 答對加時
 const EXAM_COST = { vitals: 10, exam: 20, labs: 30 }; // 秒
 const SKIP_TIME_COST = 15;
 const HINT_PENALTY = 30;            // 分
