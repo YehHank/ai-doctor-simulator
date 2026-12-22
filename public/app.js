@@ -127,6 +127,7 @@ function startTimer() {
   const g = S.game;
   if (!g.timed || g.timerId) return;
   g.timerId = setInterval(() => {
+    if (busy) return; // waiting for the server, not for the player
     g.timeLeft = Math.max(0, g.timeLeft - 1);
     updateStats();
     if (g.timeLeft <= 0) timeUp();
@@ -230,9 +231,9 @@ function resetSide() {
 
 function updateHintButton() {
   const r = S.game.round;
-  const total = r?.info.hintCount ?? 0;
-  const left = total - (r?.hints ?? 0);
-  $('#hint-cost').textContent = left > 0 ? `−${HINT_PENALTY} 分・剩 ${left} 個` : '沒有提示了';
+  const left = r ? r.info.hintCount - r.hints : 0;
+  if (!r) $('#hint-cost').textContent = '等病人進來…';
+  else $('#hint-cost').textContent = left > 0 ? `−${HINT_PENALTY} 分・剩 ${left} 個` : '沒有提示了';
   $('#hint-btn').disabled = !r || r.status !== 'active' || left <= 0;
 }
 
@@ -296,15 +297,22 @@ function addTyping() {
 
 let busy = false;
 
+// The input is locked while we wait for the server (an AI reply can take a while),
+// so the clock (see startTimer) and the speed bonus stop too: waiting is not the player's fault.
 async function withBusy(fn) {
   if (busy) return;
   busy = true;
+  const g = S.game;
+  const r = g.round;
+  const waitFrom = Date.now();
   setComposer(false);
   try {
     await fn();
   } finally {
     busy = false;
-    if (!S.game.over) setComposer(true);
+    r.startedAt += Date.now() - waitFrom;
+    // The player may have left for the menu, or started another game, in the meantime.
+    if (S.game === g && !g.over) setComposer(true);
   }
 }
 

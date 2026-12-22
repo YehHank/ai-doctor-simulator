@@ -27,7 +27,7 @@ npm start              # http://localhost:3000
 **計分**：基本分（簡單 100／普通 150／困難 200）＋速度獎勵（最多 50），扣掉提示與誤診，再乘以連勝倍率（每連勝 1 題 ×0.1，最高 ×1.5）。
 
 **模式**
-- ⏱ **限時挑戰**：總共 5 分鐘，答對 +5 秒，時間到時結算。各模式的最佳紀錄分開保存在瀏覽器。
+- ⏱ **限時挑戰**：總共 5 分鐘，答對 +5 秒，時間到時結算。等 AI 回答或判定時不計時。各模式的最佳紀錄分開保存在瀏覽器。
 - 📖 **練習模式**：不計時，適合慢慢學。
 
 每題結束都會揭曉答案、教學重點，以及沒安排到的檢查結果。整局結束後可回顧所有病例。
@@ -57,7 +57,9 @@ npm start              # http://localhost:3000
 把新的 `.json` 放進 `data/cases/`，重啟伺服器就會載入。用 `npm run check` 可以檢查欄位、答案外洩，以及別名是否跟別的病例撞名。
 
 ### AI 生成病例
-有設定 LLM 時，主選單可以把「病例來源」切到 **🎲 混合** 或 **✨ AI 生成**，也可以指定科別。AI 每題會現場設計一張全新的病例卡，並避開已經出過的診斷，所以題目沒有上限。伺服器會在背景預先生成下一題，切題不用等。
+有設定 LLM 時，主選單可以把「病例來源」切到 **🎲 混合** 或 **✨ AI 生成**，也可以指定科別。AI 每題會現場設計一張全新的病例卡，並避開已經出過的診斷，所以題目沒有上限。伺服器會在背景預先生成下一題，切題通常不用等。
+
+同一時間只會生成一個病例，避免把本機 LLM 塞爆。玩家最多等 `AI_CASE_WAIT_MS`（預設 45 秒），還沒寫好就先從題庫出題，寫好的病例會留給後面的題目。
 
 要批次擴充題庫：
 
@@ -79,6 +81,12 @@ LLM 負責三件事：扮演病人、判定非標準寫法的診斷、生成病�
 | `openai` | `OPENAI_BASE_URL`、`OPENAI_API_KEY` | 任何 OpenAI 相容 API，例如 Ollama 用 `http://localhost:11434/v1` |
 
 `LLM_PROVIDER` 可以省略，會依序自動偵測 n8n → anthropic → openai。
+
+| 時間設定 | 預設 | 說明 |
+|---|---|---|
+| `LLM_TIMEOUT_MS` | 50000 | 病人回答與診斷判定的上限，同樣要比反向代理的逾時短 |
+| `LLM_GENERATE_TIMEOUT_MS` | 180000 | 在背景生成一個病例的上限 |
+| `AI_CASE_WAIT_MS` | 45000 | 玩家等 AI 病例的上限，要比反向代理的逾時短（nginx 預設 60 秒），否則會出現 504 |
 
 ### n8n webhook 介面
 
@@ -108,22 +116,25 @@ Azure App Service（Linux）直接執行 `npm start` 即可；Windows／iisnode 
 location /doctor {
     proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
-    proxy_read_timeout 300s;              # 本機 LLM 生成病例可能較久
+    proxy_read_timeout 120s;              # 要比 LLM_TIMEOUT_MS 和 AI_CASE_WAIT_MS 長
 }
 ```
 
 ## 專案結構
 
 ```
-server.js            HTTP 伺服器、API 路由、回合狀態、AI 病例預生成池
+server.js            HTTP 伺服器、API 路由、回合狀態
 lib/llm.js           LLM provider（openai / anthropic / n8n / none）
 lib/ai.js            病人角色扮演、診斷判定、病例生成的 prompt
+lib/pool.js          AI 病例預生成池
+lib/zh.js            把模型混進來的簡體字改成繁體
 lib/cases.js         題庫載入與正規化
 lib/match.js         本地診斷比對（病名／別名）
 lib/offline.js       離線規則式病人
 public/              前端（index.html、style.css、app.js）
 data/cases/          病例題庫
 scripts/             check-cases.js、gen-cases.js
+test/                自動測試（npm test）
 ```
 
 病例答案只存在伺服器端，前端只拿得到病人基本資料和主訴，所以無法從瀏覽器開發者工具偷看答案。

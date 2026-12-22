@@ -14,6 +14,7 @@ const { llm, hasLLM } = await import('./lib/llm.js');
 const { library, pickCase, publicView } = await import('./lib/cases.js');
 const { matchDiagnosis } = await import('./lib/match.js');
 const { patientReply, judgeDiagnosis, generateCase } = await import('./lib/ai.js');
+const { createCasePool, StillGenerating } = await import('./lib/pool.js');
 
 const PORT = process.env.PORT || 3000; // may be a named pipe under iisnode
 const PUBLIC_DIR = path.resolve(import.meta.dirname, 'public');
@@ -62,41 +63,17 @@ function reveal(r) {
 
 /* ---------- AI case pool: pre-generate so the next AI case is instant ---------- */
 
-const POOL_SIZE = 2;
-const pools = new Map(); // key -> { ready: Case[], inflight: number }
+// Stay under the 60 s default of nginx's proxy_read_timeout, or the player gets a 504.
+const AI_CASE_WAIT_MS = Number(process.env.AI_CASE_WAIT_MS || 45000);
 const generatedNames = []; // avoid repeats across the server's lifetime
 
-function poolFor(key) {
-  if (!pools.has(key)) pools.set(key, { ready: [], inflight: 0 });
-  return pools.get(key);
-}
+const casePool = createCasePool({ generate: generateAndRemember, waitMs: AI_CASE_WAIT_MS });
 
-function avoidList(seen = []) {
-  return [...library.map((c) => c.diagnosis), ...generatedNames, ...seen];
-}
-
-async function generateAndRemember(opts) {
-  const c = await generateCase(opts);
+async function generateAndRemember({ difficulty, department, seen = [] }) {
+  const avoid = [...library.map((c) => c.diagnosis), ...generatedNames, ...seen];
+  const c = await generateCase({ difficulty, department, avoid });
   generatedNames.push(c.diagnosis);
   if (generatedNames.length > 200) generatedNames.shift();
-  return c;
-}
-
-function refill(difficulty, department, seen) {
-  const pool = poolFor(`${difficulty}|${department}`);
-  while (pool.ready.length + pool.inflight < POOL_SIZE) {
-    pool.inflight++;
-    generateAndRemember({ difficulty, department, avoid: avoidList(seen) })
-      .then((c) => pool.ready.push(c))
-      .catch((err) => console.warn('[pool] 生成失敗：', err.message))
-      .finally(() => pool.inflight--);
-  }
-}
-
-async function takeAICase(difficulty, department, seen) {
-  const pool = poolFor(`${difficulty}|${department}`);
-  const c = pool.ready.shift() ?? (await generateAndRemember({ difficulty, department, avoid: avoidList(seen) }));
-  refill(difficulty, department, seen);
   return c;
 }
 
@@ -136,10 +113,12 @@ const routes = {
     let notice;
     if (wantAI) {
       try {
-        c = await takeAICase(difficulty, department, seen);
+        c = await casePool.take(`${difficulty}|${department}`, { difficulty, department, seen });
       } catch (err) {
-        console.warn('[case] AI 生成失敗，改用題庫：', err.message);
-        notice = 'AI 生成病例失敗，這題改從題庫出題。';
+        console.warn('[case] 改用題庫：', err.message);
+        notice = err instanceof StillGenerating
+          ? 'AI 還在寫病例，這題先從題庫出題，寫好會排到後面。'
+          : 'AI 生成病例失敗，這題改從題庫出題。';
       }
     } else if (source !== 'library' && !hasLLM) {
       notice = '未設定 LLM，只能使用題庫病例。';
