@@ -1,6 +1,7 @@
 // Validate the case library: required fields, duplicate ids, answer leaks,
 // and aliases that would accept the wrong case.
 import { library } from '../lib/cases.js';
+import { allFindings } from '../lib/tests.js';
 import { answerNames, leaksAnswer, matchDiagnosis } from '../lib/match.js';
 
 let problems = 0;
@@ -9,7 +10,12 @@ const warn = (msg) => {
   console.warn('⚠️ ', msg);
 };
 
+const byNo = new Map();
 for (const c of library) {
+  if (byNo.has(c.no)) warn(`${c.id}: 病歷號 ${c.no} 和 ${byNo.get(c.no)} 重複`);
+  byNo.set(c.no, c.id);
+  // Findings the splitter can't name are still playable, but hard to find in the menu.
+  for (const f of allFindings(c)) if (f.id === 'other') warn(`${c.id}: 有檢查分不出類別：${f.text}`);
   if (c.hints.length < 2) warn(`${c.id}: 提示少於 2 個`);
   if (!c.teaching) warn(`${c.id}: 缺少教學重點`);
   if (leaksAnswer(c, c.chiefComplaint)) warn(`${c.id}: 主訴洩漏答案`);

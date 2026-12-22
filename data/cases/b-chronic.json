@@ -1,6 +1,7 @@
 [
   {
     "id": "type-2-diabetes",
+    "no": 18,
     "diagnosis": "第二型糖尿病",
     "aliases": ["糖尿病", "第2型糖尿病", "二型糖尿病", "非胰島素依賴型糖尿病", "T2DM", "type 2 diabetes", "DM"],
     "department": "新陳代謝科",
@@ -25,6 +26,7 @@
   },
   {
     "id": "hypertension",
+    "no": 19,
     "diagnosis": "高血壓",
     "aliases": ["原發性高血壓", "本態性高血壓", "血壓高", "HTN", "hypertension", "essential hypertension"],
     "department": "心臟內科",
@@ -49,6 +51,7 @@
   },
   {
     "id": "fatty-liver",
+    "no": 20,
     "diagnosis": "脂肪肝",
     "aliases": ["非酒精性脂肪肝", "代謝功能障礙相關脂肪性肝病", "NAFLD", "MASLD", "fatty liver", "脂肪肝病"],
     "department": "腸胃科",
@@ -73,6 +76,7 @@
   },
   {
     "id": "osteoporosis-compression-fracture",
+    "no": 21,
     "diagnosis": "骨質疏鬆症",
     "aliases": ["骨質疏鬆", "骨鬆", "骨質疏鬆合併壓迫性骨折", "脊椎壓迫性骨折", "osteoporosis", "compression fracture"],
     "department": "骨科",
@@ -97,6 +101,7 @@
   },
   {
     "id": "knee-osteoarthritis",
+    "no": 22,
     "diagnosis": "退化性膝關節炎",
     "aliases": ["退化性關節炎", "膝關節退化", "骨關節炎", "膝骨關節炎", "osteoarthritis", "knee OA", "OA"],
     "department": "骨科",
@@ -121,6 +126,7 @@
   },
   {
     "id": "gout",
+    "no": 23,
     "diagnosis": "痛風",
     "aliases": ["急性痛風", "痛風性關節炎", "急性痛風發作", "高尿酸痛風", "gout", "gouty arthritis"],
     "department": "風濕免疫科",
@@ -145,6 +151,7 @@
   },
   {
     "id": "herpes-zoster",
+    "no": 24,
     "diagnosis": "帶狀皰疹",
     "aliases": ["皮蛇", "飛蛇", "蛇纏腰", "帶狀疱疹", "shingles", "herpes zoster", "HZ"],
     "department": "皮膚科",
@@ -169,6 +176,7 @@
   },
   {
     "id": "hypothyroidism",
+    "no": 25,
     "diagnosis": "甲狀腺功能低下",
     "aliases": ["甲狀腺低下", "甲狀腺機能低下", "甲低", "橋本氏甲狀腺炎", "hypothyroidism", "Hashimoto"],
     "department": "新陳代謝科",
@@ -193,6 +201,7 @@
   },
   {
     "id": "graves-disease",
+    "no": 26,
     "diagnosis": "甲狀腺功能亢進",
     "aliases": ["甲狀腺亢進", "甲亢", "葛瑞夫茲病", "格雷夫斯病", "Graves disease", "hyperthyroidism", "Graves"],
     "department": "新陳代謝科",
@@ -217,6 +226,7 @@
   },
   {
     "id": "iron-deficiency-anemia",
+    "no": 27,
     "diagnosis": "缺鐵性貧血",
     "aliases": ["缺鐵", "貧血", "鐵質缺乏性貧血", "缺鐵貧血", "IDA", "iron deficiency anemia"],
     "department": "血液腫瘤科",
@@ -241,6 +251,7 @@
   },
   {
     "id": "asthma",
+    "no": 28,
     "diagnosis": "氣喘",
     "aliases": ["支氣管性氣喘", "哮喘", "過敏性氣喘", "氣喘發作", "asthma", "bronchial asthma"],
     "department": "胸腔內科",
@@ -265,6 +276,7 @@
   },
   {
     "id": "peptic-ulcer",
+    "no": 29,
     "diagnosis": "消化性潰瘍",
     "aliases": ["胃潰瘍", "十二指腸潰瘍", "潰瘍", "胃十二指腸潰瘍", "peptic ulcer", "PUD"],
     "department": "腸胃科",
@@ -289,6 +301,7 @@
   },
   {
     "id": "major-depressive-disorder",
+    "no": 30,
     "diagnosis": "憂鬱症",
     "aliases": ["重度憂鬱症", "鬱症", "重鬱症", "憂鬱", "depression", "MDD", "major depressive disorder"],
     "department": "精神科",
@@ -313,6 +326,7 @@
   },
   {
     "id": "generalized-anxiety-disorder",
+    "no": 31,
     "diagnosis": "廣泛性焦慮症",
     "aliases": ["泛焦慮症", "焦慮症", "廣泛焦慮症", "GAD", "generalized anxiety disorder", "焦慮"],
     "department": "精神科",
@@ -337,6 +351,7 @@
   },
   {
     "id": "panic-disorder",
+    "no": 32,
     "diagnosis": "恐慌症",
     "aliases": ["恐慌發作", "驚恐症", "驚恐發作", "panic disorder", "panic attack", "恐慌"],
     "department": "精神科",
@@ -361,6 +376,7 @@
   },
   {
     "id": "irritable-bowel-syndrome",
+    "no": 33,
     "diagnosis": "腸躁症",
     "aliases": ["大腸激躁症", "腸激躁症", "激躁性腸症候群", "大腸急躁症", "IBS", "irritable bowel syndrome"],
     "department": "腸胃科",
@@ -385,6 +401,7 @@
   },
   {
     "id": "carpal-tunnel-syndrome",
+    "no": 34,
     "diagnosis": "腕隧道症候群",
     "aliases": ["腕道症候群", "腕管綜合症", "正中神經壓迫", "滑鼠手", "carpal tunnel syndrome", "CTS"],
     "department": "神經內科",

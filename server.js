@@ -11,27 +11,37 @@ try {
 }
 
 const { llm, hasLLM } = await import('./lib/llm.js');
-const { library, pickCase, publicView } = await import('./lib/cases.js');
+const { library, publicView } = await import('./lib/cases.js');
 const { matchDiagnosis } = await import('./lib/match.js');
 const { patientReply, judgeDiagnosis, generateCase } = await import('./lib/ai.js');
-const { createCasePool, StillGenerating } = await import('./lib/pool.js');
+const { createGenerator, StillGenerating } = await import('./lib/pool.js');
+const { createBank, pickRandom } = await import('./lib/bank.js');
+const { DEPARTMENTS, departmentOf } = await import('./lib/departments.js');
+const { CATALOG, allFindings, orderTest } = await import('./lib/tests.js');
 
 const PORT = process.env.PORT || 3000; // may be a named pipe under iisnode
 const PUBLIC_DIR = path.resolve(import.meta.dirname, 'public');
-const MAX_ATTEMPTS = 3;
+// questions: 0 = no limit
+const MODES = {
+  clinic: { questions: 10, attempts: 5 },
+  timed: { questions: 0, attempts: 3 },
+  practice: { questions: 0, attempts: 3 },
+};
 const ROUND_TTL_MS = 2 * 60 * 60 * 1000;
 
 /* ---------- rounds (in memory) ---------- */
 
 const rounds = new Map();
 
-function newRound(c) {
+function newRound(c, rules) {
   const id = crypto.randomUUID();
   const cc = c.chiefComplaint.replace(/[。.]$/, '');
   const opening = /^[（(]/.test(cc) ? `醫生好……${cc}。` : `醫生好……我${cc}。`;
   rounds.set(id, {
     id,
     case: c,
+    rules,
+    asked: 0,
     history: [{ role: 'patient', text: opening }],
     attempts: 0,
     hintsUsed: 0,
@@ -55,26 +65,66 @@ function reveal(r) {
     aliases: c.aliases,
     department: c.department,
     teaching: c.teaching,
-    vitals: c.vitals,
-    exam: c.exam,
-    labs: c.labs,
+    findings: allFindings(c),
   };
 }
 
-/* ---------- AI case pool: pre-generate so the next AI case is instant ---------- */
+/* ---------- choosing a case ---------- */
 
 // Stay under the 60 s default of nginx's proxy_read_timeout, or the player gets a 504.
 const AI_CASE_WAIT_MS = Number(process.env.AI_CASE_WAIT_MS || 45000);
-const generatedNames = []; // avoid repeats across the server's lifetime
+const AI_CASES_FILE = path.resolve(process.env.AI_CASES_FILE || path.join(import.meta.dirname, 'data', 'ai-cases.jsonl'));
+const AI_STOCK = 2; // write another AI case when a player has this few unseen ones left
 
-const casePool = createCasePool({ generate: generateAndRemember, waitMs: AI_CASE_WAIT_MS });
+const bank = createBank({ library, file: AI_CASES_FILE });
+const generator = createGenerator({
+  generate: writeCase,
+  waitMs: AI_CASE_WAIT_MS,
+  concurrency: Math.max(1, Number(process.env.LLM_GENERATE_CONCURRENCY) || 1),
+});
 
-async function generateAndRemember({ difficulty, department, seen = [] }) {
-  const avoid = [...library.map((c) => c.diagnosis), ...generatedNames, ...seen];
-  const c = await generateCase({ difficulty, department, avoid });
-  generatedNames.push(c.diagnosis);
-  if (generatedNames.length > 200) generatedNames.shift();
-  return c;
+async function writeCase({ difficulty, department, seen }) {
+  // Only recent diagnoses are off limits: a department has a finite number of diseases, and a new
+  // patient with an old disease is still a new puzzle.
+  const known = bank.find({ department }).map((c) => c.diagnosis);
+  const avoid = [...known.slice(department ? -12 : -80), ...seen.slice(-12)];
+  return bank.add(await generateCase({ difficulty, department, avoid }));
+}
+
+/** Unseen cases first, AI when asked for, and always something to play. */
+async function chooseCase({ source, difficulty, department, done, seen }) {
+  const unseen = (src) => bank.find({ source: src, difficulty, department }).filter((c) => !done.has(c.no));
+  const fromLibrary = unseen('library');
+  let notice;
+
+  if (source !== 'library' && hasLLM) {
+    const fromAI = unseen('ai');
+    const key = `${difficulty}|${department}`;
+    const opts = { difficulty, department, seen };
+    try {
+      // 混合 never waits while there is anything unseen to play.
+      if (source === 'mix' && fromLibrary.length && (!fromAI.length || Math.random() < 0.5)) return { c: pickRandom(fromLibrary) };
+      return { c: pickRandom(fromAI) ?? (await generator.wait(key, opts)) };
+    } catch (err) {
+      console.warn('[case] 改用題庫：', err.message);
+      notice = err instanceof StillGenerating
+        ? 'AI 還在寫病例，這題先從題庫出題，寫好會排到後面。'
+        : 'AI 生成病例失敗，這題改從題庫出題。';
+    } finally {
+      if (fromAI.length <= AI_STOCK) generator.refill(key, opts);
+    }
+  } else if (source !== 'library') {
+    notice = '未設定 LLM，只能使用題庫病例。';
+  }
+
+  if (fromLibrary.length) return { c: pickRandom(fromLibrary), notice };
+  const anyone = [
+    [bank.find({ difficulty, department }), '這個範圍的病人你都看過了，這位是複習。'],
+    [bank.find({ department }), '這一科沒有這個難度的病人，先換個難度。'],
+    [bank.find({}), '這一科還沒有病人，先看別科的。'],
+  ];
+  const [list, why] = anyone.find(([l]) => l.length) ?? [[]];
+  return { c: pickRandom(list), notice: [notice, why].filter(Boolean).join('') };
 }
 
 /* ---------- API ---------- */
@@ -97,36 +147,47 @@ const routes = {
     model: llm.model,
     hasLLM,
     libraryCount: library.length,
-    maxAttempts: MAX_ATTEMPTS,
+    modes: MODES,
+    tests: CATALOG,
+    departments: DEPARTMENTS.map((name) => ({
+      name,
+      library: [1, 2, 3].map((difficulty) => bank.find({ source: 'library', difficulty, department: name }).length),
+    })),
+  }),
+
+  // The waiting room. Nothing here says what anyone has.
+  'GET /api/cases': () => ({
+    cases: bank.all().map((c) => ({
+      no: c.no,
+      name: c.patient.name,
+      age: c.patient.age,
+      sex: c.patient.sex,
+      difficulty: c.difficulty,
+      department: departmentOf(c.department),
+      source: c.source,
+    })),
   }),
 
   'POST /api/case': async (body) => {
-    const difficulty = [1, 2, 3].includes(Number(body.difficulty)) ? Number(body.difficulty) : 0;
-    const department = str(body.department, 20);
-    const seen = Array.isArray(body.seen) ? body.seen.map((s) => str(s, 40)).slice(-50) : [];
-    // The client only knows opaque round ids; map them back to case ids here so answers never leave the server.
-    const exclude = Array.isArray(body.exclude) ? body.exclude.map((rid) => rounds.get(String(rid))?.case.id).filter(Boolean) : [];
-    const source = body.source === 'ai' || body.source === 'mix' ? body.source : 'library';
-    const wantAI = hasLLM && (source === 'ai' || (source === 'mix' && Math.random() < 0.5));
-
+    const rules = MODES[body.mode] ?? MODES.practice;
     let c;
     let notice;
-    if (wantAI) {
-      try {
-        c = await casePool.take(`${difficulty}|${department}`, { difficulty, department, seen });
-      } catch (err) {
-        console.warn('[case] 改用題庫：', err.message);
-        notice = err instanceof StillGenerating
-          ? 'AI 還在寫病例，這題先從題庫出題，寫好會排到後面。'
-          : 'AI 生成病例失敗，這題改從題庫出題。';
-      }
-    } else if (source !== 'library' && !hasLLM) {
-      notice = '未設定 LLM，只能使用題庫病例。';
+    if (body.no) {
+      c = bank.get(body.no);
+      if (!c) throw httpError(404, '找不到這個病歷號，可能已經被清掉了。');
+    } else {
+      const list = (v) => (Array.isArray(v) ? v : []);
+      ({ c, notice } = await chooseCase({
+        source: ['ai', 'mix'].includes(body.source) ? body.source : 'library',
+        difficulty: [1, 2, 3].includes(Number(body.difficulty)) ? Number(body.difficulty) : 0,
+        department: DEPARTMENTS.includes(body.department) ? body.department : '',
+        done: new Set(list(body.done).slice(-5000).map(Number)),
+        seen: list(body.seen).slice(-50).map((s) => str(s, 40)),
+      }));
     }
-    c ??= pickCase({ difficulty, exclude });
     if (!c) throw httpError(500, '題庫是空的，請檢查 data/cases/。');
-    const { roundId, opening } = newRound(c);
-    return { roundId, case: publicView(c), opening, notice };
+    const { roundId, opening } = newRound(c, rules);
+    return { roundId, case: publicView(c), rules, opening, notice };
   },
 
   'POST /api/ask': async (body) => {
@@ -134,16 +195,18 @@ const routes = {
     const question = str(body.question, 300);
     if (!question) throw httpError(400, '請輸入問題');
     if (r.finished) throw httpError(409, '這個病例已經結束了');
+    if (r.rules.questions && r.asked >= r.rules.questions) throw httpError(409, '問診次數用完了，可以開檢查或下診斷。');
+    r.asked++;
     const reply = await patientReply(r, question);
     r.history.push({ role: 'doctor', text: question }, { role: 'patient', text: reply });
-    return { reply };
+    return { reply, asked: r.asked };
   },
 
   'POST /api/exam': (body) => {
     const r = getRound(body);
-    const kind = String(body.kind);
-    if (!['vitals', 'exam', 'labs'].includes(kind)) throw httpError(400, '未知的檢查');
-    return { kind, text: r.case[kind] };
+    const result = orderTest(r.case, String(body.test));
+    if (!result) throw httpError(400, '未知的檢查');
+    return result;
   },
 
   'POST /api/hint': (body) => {
@@ -163,7 +226,7 @@ const routes = {
     const verdict = local === 'exact' ? { isCorrect: true, feedback: '完全正確！' } : await judgeDiagnosis(r, guess, local);
     r.attempts++;
 
-    const attemptsLeft = MAX_ATTEMPTS - r.attempts;
+    const attemptsLeft = r.rules.attempts - r.attempts;
     const finished = verdict.isCorrect || attemptsLeft <= 0;
     return {
       correct: verdict.isCorrect,
@@ -259,5 +322,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   const llmInfo = hasLLM ? `${llm.provider}${llm.model ? ` (${llm.model})` : ''}` : '無（離線模式）';
   console.log(`症狀偵探 running at http://localhost:${PORT}/`);
-  console.log(`  題庫病例：${library.length}　LLM：${llmInfo}`);
+  console.log(`  題庫病例：${library.length}　AI 病例：${bank.find({ source: 'ai' }).length}　LLM：${llmInfo}`);
 });

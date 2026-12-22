@@ -18,8 +18,9 @@
       <div class="field">
         <span class="label">模式</span>
         <div class="seg" data-setting="mode">
+          <button type="button" data-value="clinic">🩺 看診模式</button>
           <button type="button" data-value="timed">⏱ 限時挑戰</button>
-          <button type="button" data-value="practice">📖 練習模式</button>
+          <button type="button" data-value="practice">📖 練習</button>
         </div>
         <small class="help" data-help="mode"></small>
       </div>
@@ -44,17 +45,17 @@
         <small class="help" data-help="source"></small>
       </div>
 
-      <div class="field" id="department-field">
-        <label class="label" for="department">AI 病例科別</label>
-        <select id="department">
-          <option value="">隨機</option>
-          <option>內科</option><option>外科</option><option>兒科</option><option>婦產科</option>
-          <option>急診</option><option>感染科</option><option>神經科</option><option>精神科</option>
-          <option>皮膚科</option><option>眼科</option><option>耳鼻喉科</option><option>骨科</option>
-        </select>
+      <div class="field">
+        <label class="label" for="department">科別</label>
+        <select id="department"></select>
       </div>
 
+      <div class="invite" id="invite" hidden>
+        <span id="invite-text"></span>
+        <button class="icon-btn" id="invite-close" type="button" aria-label="不看這位病人">×</button>
+      </div>
       <button id="start-btn" class="btn primary big" type="button">開始看診</button>
+      <button id="waiting-btn" class="btn ghost big" type="button">🪑 候診區</button>
       <p class="best" id="best-line"></p>
       <p class="status-line" id="status-line">連線中…</p>
     </div>
@@ -90,16 +91,14 @@
         <div class="cc"><span class="label">主訴</span><p id="p-cc">—</p></div>
 
         <div class="actions">
-          <button class="action" data-exam="vitals" type="button"><span>🌡️ 生命徵象</span><small data-cost="vitals"></small></button>
-          <button class="action" data-exam="exam" type="button"><span>🔍 理學檢查</span><small data-cost="exam"></small></button>
-          <button class="action" data-exam="labs" type="button"><span>🧪 檢驗 / 影像</span><small data-cost="labs"></small></button>
+          <button class="action wide" id="tests-btn" type="button" aria-expanded="false" aria-controls="tests"><span>🧪 開檢查</span><small id="tests-cost"></small></button>
           <button class="action" id="hint-btn" type="button"><span>💡 提示</span><small id="hint-cost"></small></button>
           <button class="action warn" id="skip-btn" type="button"><span>⏭ 跳過此題</span><small id="skip-cost"></small></button>
         </div>
 
-        <div class="findings" id="findings">
-          <p class="empty">還沒有檢查結果。安排檢查會花時間，但能拿到關鍵線索。</p>
-        </div>
+        <div class="tests" id="tests" hidden></div>
+
+        <div class="findings" id="findings"></div>
       </aside>
 
       <main class="chat">
@@ -116,11 +115,29 @@
         </div>
 
         <div class="next-bar" id="next-bar" hidden>
+          <button class="btn ghost" id="share-btn" type="button" hidden>🔗 分享這位病人</button>
           <button class="btn primary big" id="next-btn" type="button">下一位病人 →</button>
         </div>
       </main>
     </div>
   </section>
+
+  <!-- ===== Waiting room ===== -->
+  <dialog id="waiting" aria-labelledby="waiting-title">
+    <div class="over-head">
+      <h2 id="waiting-title">候診區</h2>
+      <p id="waiting-sub" class="muted"></p>
+    </div>
+    <div class="waiting-filter">
+      <select id="waiting-dept" aria-label="科別"></select>
+      <label><input type="checkbox" id="waiting-hide"> 只看還沒看過的</label>
+    </div>
+    <ul class="waiting-list" id="waiting-list"></ul>
+    <div class="over-actions">
+      <button class="btn ghost" id="waiting-reset" type="button">清除看過的紀錄</button>
+      <button class="btn primary" id="waiting-close" type="button">關閉</button>
+    </div>
+  </dialog>
 
   <!-- ===== Game over ===== -->
   <dialog id="over">
