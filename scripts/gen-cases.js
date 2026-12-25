@@ -22,6 +22,7 @@ if (!hasLLM) {
 
 const out = path.join(CASES_DIR, `generated-${new Date().toISOString().slice(0, 10)}.json`);
 const existing = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : [];
+let nextNo = Math.max(0, ...library.map((c) => c.no), ...existing.map((c) => c.no ?? 0)) + 1;
 const avoid = [...library.map((c) => c.diagnosis), ...existing.map((c) => c.diagnosis)];
 
 console.log(`使用 ${llm.provider}${llm.model ? ` (${llm.model})` : ''} 生成 ${count} 個病例 → ${path.relative(process.cwd(), out)}`);
@@ -29,6 +30,7 @@ for (let i = 0; i < Number(count); i++) {
   try {
     const c = await generateCase({ difficulty: Number(difficulty) || undefined, department, avoid });
     c.id = c.id.replace(/^ai-/, 'gen-');
+    c.no = nextNo++;
     delete c.source;
     avoid.push(c.diagnosis);
     existing.push(c);

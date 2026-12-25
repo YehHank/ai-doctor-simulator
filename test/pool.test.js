@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCasePool, StillGenerating } from '../lib/pool.js';
+import { createGenerator, StillGenerating } from '../lib/pool.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -13,47 +13,57 @@ function fakeLLM(ms, { failFirst = 0 } = {}) {
     await sleep(ms);
     f.active--;
     if (n <= failFirst) throw new Error('壞掉了');
+    f.written.push(n);
     return { id: n };
   };
-  return Object.assign(f, { calls: 0, active: 0, maxActive: 0 });
+  return Object.assign(f, { calls: 0, active: 0, maxActive: 0, written: [] });
 }
 
-test('同一時間只生成一個病例', async () => {
+test('同一個條件的人共用一次生成', async () => {
   const generate = fakeLLM(20);
-  const pool = createCasePool({ generate, waitMs: 1000 });
-  for (let i = 1; i <= 4; i++) assert.equal((await pool.take('3|', {})).id, i);
-  await sleep(30);
+  const g = createGenerator({ generate, waitMs: 1000 });
+  const [a, b] = await Promise.all([g.wait('3|', {}), g.wait('3|', {})]);
+  assert.equal(a, b);
+  assert.equal(generate.calls, 1);
+});
+
+test('不同條件排隊生成，不會同時塞給模型', async () => {
+  const generate = fakeLLM(20);
+  const g = createGenerator({ generate, waitMs: 1000 });
+  const all = await Promise.all(['1|', '2|', '3|', '0|眼科'].map((k) => g.wait(k, {})));
+  assert.deepEqual(all.map((c) => c.id), [1, 2, 3, 4]);
   assert.equal(generate.maxActive, 1);
 });
 
-test('下一題已預先生成好，不用等', async () => {
-  const pool = createCasePool({ generate: fakeLLM(40), waitMs: 1000 });
-  await pool.take('3|', {});
-  await sleep(60);
-  const t = Date.now();
-  await pool.take('3|', {});
-  assert.ok(Date.now() - t < 20);
+test('併發數可以調高', async () => {
+  const generate = fakeLLM(20);
+  const g = createGenerator({ generate, waitMs: 1000, concurrency: 2 });
+  await Promise.all(['1|', '2|', '3|', '0|'].map((k) => g.wait(k, {})));
+  assert.equal(generate.maxActive, 2);
 });
 
-test('等太久就先放棄，但寫好的病例留給下一題', async () => {
-  const generate = fakeLLM(80);
-  const pool = createCasePool({ generate, waitMs: 20 });
-  await assert.rejects(pool.take('3|', {}), StillGenerating);
+test('等太久就先放棄，但病例還是會寫完', async () => {
+  const generate = fakeLLM(60);
+  const g = createGenerator({ generate, waitMs: 10 });
+  await assert.rejects(g.wait('3|', {}), StillGenerating);
   await sleep(80);
-  assert.equal((await pool.take('3|', {})).id, 1);
+  assert.deepEqual(generate.written, [1]);
 });
 
-test('生成失敗後會在背景再補一題', async () => {
-  const pool = createCasePool({ generate: fakeLLM(10, { failFirst: 1 }), waitMs: 1000 });
-  await assert.rejects(pool.take('3|', {}), /壞掉了/);
-  await sleep(30);
-  assert.equal((await pool.take('3|', {})).id, 2);
+test('失敗後位子會讓出來，下一個照樣能寫', async () => {
+  const generate = fakeLLM(10, { failFirst: 1 });
+  const g = createGenerator({ generate, waitMs: 1000 });
+  const [a, b] = await Promise.allSettled([g.wait('1|', {}), g.wait('2|', {})]);
+  assert.match(a.reason.message, /壞掉了/);
+  assert.equal(b.value.id, 2);
 });
 
-test('兩位玩家同時等，不會拿到同一題', async () => {
+test('模型在忙的時候，背景補題不會插隊', async () => {
   const generate = fakeLLM(20);
-  const pool = createCasePool({ generate, waitMs: 1000 });
-  const [a, b] = await Promise.all([pool.take('3|', {}), pool.take('3|', {})]);
-  assert.notEqual(a.id, b.id);
-  assert.equal(generate.maxActive, 1);
+  const g = createGenerator({ generate, waitMs: 1000 });
+  const job = g.wait('3|', {});
+  g.refill('1|', {});
+  await job;
+  await sleep(40);
+  assert.equal(generate.calls, 1);
 });

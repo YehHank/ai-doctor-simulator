@@ -7,7 +7,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY server.js ./
 COPY lib ./lib
 COPY public ./public
-COPY data ./data
+COPY --chown=node:node data ./data
 USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

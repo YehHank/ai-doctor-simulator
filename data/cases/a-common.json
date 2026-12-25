@@ -1,6 +1,7 @@
 [
   {
     "id": "common-cold",
+    "no": 1,
     "diagnosis": "普通感冒",
     "aliases": ["感冒", "上呼吸道感染", "急性上呼吸道感染", "急性鼻咽炎", "URI", "common cold"],
     "department": "家醫科",
@@ -25,6 +26,7 @@
   },
   {
     "id": "influenza",
+    "no": 2,
     "diagnosis": "流行性感冒",
     "aliases": ["流感", "A型流感", "B型流感", "influenza", "flu"],
     "department": "家醫科",
@@ -49,6 +51,7 @@
   },
   {
     "id": "allergic-rhinitis",
+    "no": 3,
     "diagnosis": "過敏性鼻炎",
     "aliases": ["鼻過敏", "鼻子過敏", "過敏性鼻炎", "allergic rhinitis", "花粉症"],
     "department": "耳鼻喉科",
@@ -73,6 +76,7 @@
   },
   {
     "id": "mild-food-poisoning",
+    "no": 4,
     "diagnosis": "輕微食物中毒",
     "aliases": ["食物中毒", "細菌性腸胃炎", "吃壞肚子", "急性腸胃炎", "food poisoning"],
     "department": "家醫科",
@@ -97,6 +101,7 @@
   },
   {
     "id": "norovirus-gastroenteritis",
+    "no": 5,
     "diagnosis": "病毒性腸胃炎(諾羅病毒)",
     "aliases": ["病毒性腸胃炎", "諾羅病毒", "諾羅病毒感染", "腸胃型感冒", "norovirus", "viral gastroenteritis"],
     "department": "家醫科",
@@ -121,6 +126,7 @@
   },
   {
     "id": "tension-headache",
+    "no": 6,
     "diagnosis": "緊張性頭痛",
     "aliases": ["緊縮型頭痛", "張力型頭痛", "肌肉收縮性頭痛", "tension-type headache", "TTH", "tension headache"],
     "department": "神經內科",
@@ -145,6 +151,7 @@
   },
   {
     "id": "insomnia",
+    "no": 7,
     "diagnosis": "失眠",
     "aliases": ["失眠症", "睡眠障礙", "慢性失眠", "insomnia"],
     "department": "家醫科",
@@ -169,6 +176,7 @@
   },
   {
     "id": "migraine",
+    "no": 8,
     "diagnosis": "偏頭痛",
     "aliases": ["偏頭痛", "無預兆偏頭痛", "有預兆偏頭痛", "migraine"],
     "department": "神經內科",
@@ -193,6 +201,7 @@
   },
   {
     "id": "gerd",
+    "no": 9,
     "diagnosis": "胃食道逆流",
     "aliases": ["胃食道逆流症", "逆流性食道炎", "火燒心", "胃酸逆流", "GERD", "GORD"],
     "department": "腸胃科",
@@ -217,6 +226,7 @@
   },
   {
     "id": "acute-sinusitis",
+    "no": 10,
     "diagnosis": "急性鼻竇炎",
     "aliases": ["鼻竇炎", "急性細菌性鼻竇炎", "急性鼻鼻竇炎", "sinusitis", "acute sinusitis", "rhinosinusitis"],
     "department": "耳鼻喉科",
@@ -241,6 +251,7 @@
   },
   {
     "id": "constipation",
+    "no": 11,
     "diagnosis": "便秘",
     "aliases": ["功能性便秘", "慢性便秘", "便祕", "排便困難", "constipation"],
     "department": "家醫科",
@@ -265,6 +276,7 @@
   },
   {
     "id": "urticaria",
+    "no": 12,
     "diagnosis": "蕁麻疹",
     "aliases": ["急性蕁麻疹", "風疹塊", "起疹子", "膨疹", "urticaria", "hives"],
     "department": "皮膚科",
@@ -289,6 +301,7 @@
   },
   {
     "id": "atopic-dermatitis",
+    "no": 13,
     "diagnosis": "異位性皮膚炎(濕疹)",
     "aliases": ["異位性皮膚炎", "濕疹", "溼疹", "異位性濕疹", "atopic dermatitis", "eczema", "AD"],
     "department": "皮膚科",
@@ -313,6 +326,7 @@
   },
   {
     "id": "acute-otitis-media",
+    "no": 14,
     "diagnosis": "急性中耳炎",
     "aliases": ["中耳炎", "化膿性中耳炎", "耳朵發炎", "AOM", "acute otitis media", "otitis media"],
     "department": "小兒科",
@@ -337,6 +351,7 @@
   },
   {
     "id": "acute-bronchitis",
+    "no": 15,
     "diagnosis": "急性支氣管炎",
     "aliases": ["支氣管炎", "急性氣管支氣管炎", "胸部感冒", "acute bronchitis", "bronchitis"],
     "department": "家醫科",
@@ -361,6 +376,7 @@
   },
   {
     "id": "acute-cystitis",
+    "no": 16,
     "diagnosis": "急性膀胱炎(尿道感染)",
     "aliases": ["急性膀胱炎", "膀胱炎", "尿道感染", "尿道炎", "泌尿道感染", "UTI", "cystitis"],
     "department": "家醫科",
@@ -385,6 +401,7 @@
   },
   {
     "id": "allergic-conjunctivitis",
+    "no": 17,
     "diagnosis": "過敏性結膜炎",
     "aliases": ["結膜炎", "眼睛過敏", "過敏性眼結膜炎", "季節性過敏性結膜炎", "allergic conjunctivitis"],
     "department": "眼科",

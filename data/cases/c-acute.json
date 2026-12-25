@@ -1,6 +1,7 @@
 [
   {
     "id": "acute-appendicitis",
+    "no": 35,
     "diagnosis": "急性闌尾炎",
     "aliases": [
       "闌尾炎",
@@ -49,6 +50,7 @@
   },
   {
     "id": "acute-myocardial-infarction",
+    "no": 36,
     "diagnosis": "急性心肌梗塞",
     "aliases": [
       "心肌梗塞",
@@ -100,6 +102,7 @@
   },
   {
     "id": "community-acquired-pneumonia",
+    "no": 37,
     "diagnosis": "社區型肺炎",
     "aliases": [
       "肺炎",
@@ -150,6 +153,7 @@
   },
   {
     "id": "dengue-fever",
+    "no": 38,
     "diagnosis": "登革熱",
     "aliases": [
       "登革",
@@ -198,6 +202,7 @@
   },
   {
     "id": "scrub-typhus",
+    "no": 39,
     "diagnosis": "恙蟲病",
     "aliases": [
       "恙蟲",
@@ -246,6 +251,7 @@
   },
   {
     "id": "urolithiasis",
+    "no": 40,
     "diagnosis": "尿路結石",
     "aliases": [
       "腎結石",
@@ -297,6 +303,7 @@
   },
   {
     "id": "acute-cholecystitis",
+    "no": 41,
     "diagnosis": "急性膽囊炎",
     "aliases": [
       "膽囊炎",
@@ -345,6 +352,7 @@
   },
   {
     "id": "ischemic-stroke",
+    "no": 42,
     "diagnosis": "缺血性中風",
     "aliases": [
       "中風",
@@ -395,6 +403,7 @@
   },
   {
     "id": "cellulitis",
+    "no": 43,
     "diagnosis": "蜂窩性組織炎",
     "aliases": [
       "蜂窩組織炎",
@@ -441,6 +450,7 @@
   },
   {
     "id": "carbon-monoxide-poisoning",
+    "no": 44,
     "diagnosis": "一氧化碳中毒",
     "aliases": [
       "CO中毒",
@@ -490,6 +500,7 @@
   },
   {
     "id": "heat-exhaustion",
+    "no": 45,
     "diagnosis": "熱衰竭",
     "aliases": [
       "熱耗竭",
@@ -538,6 +549,7 @@
   },
   {
     "id": "bppv",
+    "no": 46,
     "diagnosis": "良性陣發性姿勢性眩暈",
     "aliases": [
       "耳石症",
@@ -587,6 +599,7 @@
   },
   {
     "id": "pulmonary-tuberculosis",
+    "no": 47,
     "diagnosis": "肺結核",
     "aliases": [
       "結核病",
@@ -636,6 +649,7 @@
   },
   {
     "id": "acute-pancreatitis",
+    "no": 48,
     "diagnosis": "急性胰臟炎",
     "aliases": [
       "胰臟炎",
@@ -684,6 +698,7 @@
   },
   {
     "id": "spontaneous-pneumothorax",
+    "no": 49,
     "diagnosis": "自發性氣胸",
     "aliases": [
       "氣胸",
@@ -732,6 +747,7 @@
   },
   {
     "id": "deep-vein-thrombosis",
+    "no": 50,
     "diagnosis": "深部靜脈栓塞",
     "aliases": [
       "深層靜脈栓塞",
@@ -781,6 +797,7 @@
   },
   {
     "id": "parkinsons-disease",
+    "no": 51,
     "diagnosis": "帕金森氏症",
     "aliases": [
       "帕金森症",
